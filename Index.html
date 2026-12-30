@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>XOXO Game</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #172033;
+      --line: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --x: #38bdf8;
+      --o: #fb7185;
+      --accent: #a78bfa;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.12), transparent 30%),
+        radial-gradient(circle at 80% 80%, rgba(251, 113, 133, 0.10), transparent 30%),
+        var(--bg);
+    }
+
+    .game {
+      width: min(92vw, 430px);
+      padding: 28px;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 24px;
+      background: rgba(23, 32, 51, 0.92);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.38);
+      backdrop-filter: blur(14px);
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 22px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 28px;
+      letter-spacing: 0.08em;
+    }
+
+    .status {
+      min-height: 28px;
+      margin: 0 0 16px;
+      color: var(--muted);
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .status strong { color: var(--accent); }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      aspect-ratio: 1;
+    }
+
+    .cell {
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #1e293b;
+      color: var(--text);
+      font-size: clamp(52px, 16vw, 82px);
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+      transition: transform 150ms ease, background 150ms ease, border-color 150ms ease;
+    }
+
+    .cell:hover:empty {
+      transform: translateY(-2px);
+      border-color: #64748b;
+      background: #25334a;
+    }
+
+    .cell.x { color: var(--x); }
+    .cell.o { color: var(--o); }
+
+    .cell.win {
+      border-color: var(--accent);
+      background: rgba(167, 139, 250, 0.16);
+      animation: pulse 700ms ease-in-out infinite alternate;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 13px 16px;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 150ms ease, filter 150ms ease;
+    }
+
+    button:active { transform: scale(0.97); }
+
+    .reset { background: var(--accent); color: #1e1b4b; }
+    .score { background: #29364d; color: var(--text); }
+
+    .scores {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .scores span {
+      flex: 1;
+      padding: 8px;
+      border-radius: 10px;
+      background: #111827;
+      text-align: center;
+    }
+
+    .scores b { color: var(--text); }
+
+    @keyframes pulse {
+      from { transform: scale(0.96); }
+      to { transform: scale(1); }
+    }
+
+    @media (max-height: 650px) {
+      .game { width: min(82vh, 430px); padding: 20px; }
+      .header { margin-bottom: 12px; }
+      .status { margin-bottom: 10px; }
+      .controls { margin-top: 12px; }
+      .scores { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="game">
+    <div class="header">
+      <h1>XOXO</h1>
+    </div>
+
+    <p class="status" id="status">Player <strong>X</strong>'s turn</p>
+
+    <div class="board" id="board" aria-label="Tic-tac-toe board">
+      <button class="cell" data-index="0" aria-label="Top left"></button>
+      <button class="cell" data-index="1" aria-label="Top center"></button>
+      <button class="cell" data-index="2" aria-label="Top right"></button>
+      <button class="cell" data-index="3" aria-label="Middle left"></button>
+      <button class="cell" data-index="4" aria-label="Middle center"></button>
+      <button class="cell" data-index="5" aria-label="Middle right"></button>
+      <button class="cell" data-index="6" aria-label="Bottom left"></button>
+      <button class="cell" data-index="7" aria-label="Bottom center"></button>
+      <button class="cell" data-index="8" aria-label="Bottom right"></button>
+    </div>
+
+    <div class="controls">
+      <button class="reset" id="resetRound">New round</button>
+      <button class="score" id="resetScore">Reset score</button>
+    </div>
+
+    <div class="scores">
+      <span>X wins: <b id="xScore">0</b></span>
+      <span>Draws: <b id="drawScore">0</b></span>
+      <span>O wins: <b id="oScore">0</b></span>
+    </div>
+  </main>
+
+  <script>
+    const boardElement = document.getElementById('board');
+    const cells = [...document.querySelectorAll('.cell')];
+    const statusElement = document.getElementById('status');
+    const xScoreElement = document.getElementById('xScore');
+    const oScoreElement = document.getElementById('oScore');
+    const drawScoreElement = document.getElementById('drawScore');
+
+    let board = ['', '', '', '', '', '', '', '', ''];
+    let currentPlayer = 'X';
+    let gameOver = false;
+    let scores = { X: 0, O: 0, draw: 0 };
+
+    const winningLines = [
+      [0, 1, 2], [3, 4, 5], [6, 7, 8],
+      [0, 3, 6], [1, 4, 7], [2, 5, 8],
+      [0, 4, 8], [2, 4, 6]
+    ];
+
+    function getWinner() {
+      for (const line of winningLines) {
+        const [a, b, c] = line;
+        if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+          return { player: board[a], line };
+        }
+      }
+      return null;
+    }
+
+    function updateStatus(message) {
+      statusElement.innerHTML = message;
+    }
+
+    function updateScores() {
+      xScoreElement.textContent = scores.X;
+      oScoreElement.textContent = scores.O;
+      drawScoreElement.textContent = scores.draw;
+    }
+
+    function playMove(index) {
+      if (gameOver || board[index]) return;
+
+      board[index] = currentPlayer;
+      const cell = cells[index];
+      cell.textContent = currentPlayer;
+      cell.classList.add(currentPlayer.toLowerCase());
+
+      const result = getWinner();
+      if (result) {
+        gameOver = true;
+        scores[result.player]++;
+        updateScores();
+        updateStatus(`Player <strong>${result.player}</strong> wins!`);
+        result.line.forEach(i => cells[i].classList.add('win'));
+        return;
+      }
+
+      if (board.every(Boolean)) {
+        gameOver = true;
+        scores.draw++;
+        updateScores();
+        updateStatus('<strong>Draw!</strong>');
+        return;
+      }
+
+      currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+      updateStatus(`Player <strong>${currentPlayer}</strong>'s turn`);
+    }
+
+    function startRound() {
+      board = ['', '', '', '', '', '', '', '', ''];
+      currentPlayer = 'X';
+      gameOver = false;
+      cells.forEach(cell => {
+        cell.textContent = '';
+        cell.className = 'cell';
+      });
+      updateStatus("Player <strong>X</strong>'s turn");
+    }
+
+    boardElement.addEventListener('click', event => {
+      const cell = event.target.closest('.cell');
+      if (!cell) return;
+      playMove(Number(cell.dataset.index));
+    });
+
+    document.getElementById('resetRound').addEventListener('click', startRound);
+
+    document.getElementById('resetScore').addEventListener('click', () => {
+      scores = { X: 0, O: 0, draw: 0 };
+      updateScores();
+      startRound();
+    });
+  </script>
+</body>
+</html>
